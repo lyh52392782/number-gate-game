@@ -230,7 +230,7 @@
     <div class="overlay" id="menuOv">
       <div class="panel">
         <h1>领主塔防建造</h1>
-        <p class="sub">共 20 关，Boss 在第 5、10、15、20 关。箭塔还是弩塔？领主大人，这波敌人该怎么防？</p>
+        <p class="sub">共 100 关，每 5 关一个 Boss。小爬怪、盾卫、治疗怪、分裂怪会轮番登场——箭塔还是弩塔？</p>
         <button class="bigBtn" id="startBtn">开始第 1 关</button>
         <div class="towerCards">
           <div class="towerCard">
@@ -246,6 +246,7 @@
           <div><span class="n">1</span>手指拖动（或方向键）移动蓝袍领主</div>
           <div><span class="n">2</span>站到虚线框上，花金币自动建塔；站在塔旁可升级</div>
           <div><span class="n">3</span>敌人掉金币会自动飞进领主口袋，再建更多塔守住村庄</div>
+          <div><span class="n">4</span>每 10 关换一张新地图，第 21 关起全军伤害逐章提升</div>
         </div>
       </div>
     </div>
@@ -283,7 +284,7 @@
 
 <script>
 "use strict";
-/* ================= 领主塔防建造 · 20关 =================
+/* ================= 领主塔防建造 · 100关 =================
    玩法参考视频:领主跑动 -> 站虚线框花金币建箭塔/弩塔 ->
    红色敌群沿土路涌向村庄 -> 塔射弩箭 -> 敌人掉金币自动飞入领主口袋 -> 扩建 */
 var W = 720, H = 1280;
@@ -348,7 +349,15 @@ var PATHS = [
   /* C: spiral-ish loop */
   [[790,1080],[430,1080],[300,920],[330,640],[560,520],[585,300],[360,215],[150,300],[105,470]],
   /* D: double bend vertical */
-  [[360,-70],[360,230],[150,420],[170,680],[520,780],[545,1010],[330,1130],[110,1100]]
+  [[360,-70],[360,230],[150,420],[170,680],[520,780],[545,1010],[330,1130],[110,1100]],
+  /* E: left spawn, winds inward to a centre-right village (21+) */
+  [[-70,420],[240,420],[300,700],[90,940],[330,1080],[610,1010],[620,760],[470,560]],
+  /* F: spiral, longest road (21+) */
+  [[790,640],[470,640],[430,360],[170,330],[150,700],[380,860],[600,820],[590,1080],[360,1120]],
+  /* G: diagonal traverse to bottom-right village (21+) */
+  [[620,-70],[560,260],[250,430],[300,720],[90,900],[300,1100],[560,1130]],
+  /* H: mountain pass, village upper-left (21+) */
+  [[-70,1050],[220,980],[240,700],[520,620],[500,360],[210,280],[110,470]]
 ];
 
 /* every pad must be in arrow-tower range of the road (tower top is at
@@ -358,7 +367,13 @@ var PAD_SPOTS = [
   [[380,780],[330,960],[640,600],[320,480],[650,1000],[320,630],[210,640]],
   [[385,415],[385,715],[130,800],[645,690],[360,1005],[600,840],[150,985]],
   [[455,905],[150,760],[650,640],[455,375],[220,1010],[360,520],[500,735]],
-  [[440,320],[355,565],[130,850],[420,860],[125,270],[650,900],[300,960]]
+  [[440,320],[355,565],[130,850],[420,860],[125,270],[650,900],[300,960]],
+  /* E-H pads: coverage-checked the same way (tower top in arrow range,
+     pad centre >=95px off the road, clear of the village) */
+  [[180,660],[80,520],[360,780],[80,800],[500,900],[280,940],[140,1080]],
+  [[360,560],[600,540],[660,740],[180,840],[320,940],[200,1080],[110,1000]],
+  [[420,460],[620,340],[400,640],[100,760],[240,900],[380,1000],[140,1080]],
+  [[360,500],[220,600],[560,720],[380,760],[120,900],[320,920],[220,1080]]
 ];
 var THEMES = [
   {grass:'#66c84c',grass2:'#59ba40',path:'#e6cf9f',pathEdge:'#d3b67e',cliff:'#7d8794',cliffD:'#5d6673',tree:'#2e7d32',treeD:'#1f5c24'},
@@ -384,6 +399,23 @@ var THEMES = [
   {grass:'#e2eef2',grass2:'#d0e2ea',path:'#c4ae84',pathEdge:'#a89060',cliff:'#93aebf',cliffD:'#6e8a9e',tree:'#4a7a8a',treeD:'#33565f'},
   {grass:'#4a3a3a',grass2:'#3f3030',path:'#c8a878',pathEdge:'#a8895a',cliff:'#3a2e2e',cliffD:'#281e1e',tree:'#8a4a2a',treeD:'#65331c'}
 ];
+/* chapter theme with a slight per-level shade shift, so consecutive
+   levels in the same chapter do not look identical */
+function shade(hex,f){
+  var n=parseInt(hex.slice(1),16);
+  var r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  function adj(c){ return clamp(Math.round(f>0 ? c+(255-c)*f : c*(1+f)),0,255); }
+  return 'rgb('+adj(r)+','+adj(g)+','+adj(b)+')';
+}
+function themeFor(level){
+  if(level<=20) return THEMES[level-1];
+  var base=THEMES[CHAPTERS[Math.floor((level-1)/10)].theme];
+  var f=((level%5)-2)*0.035;
+  var th={};
+  for(var k in base) th[k]=shade(base[k],f);
+  return th;
+}
+
 /* Difficulty curve rebalanced by simulation (2026-12-18): the old curve
    multiplied enemy HP ~8.6x by level 10 while player firepower only grew
    from 4 to 7 towers, so level 5+ was mathematically unwinnable.
@@ -391,58 +423,212 @@ var THEMES = [
    via count / composition / speed / brutes instead, with per-path
    adjustments (path A is shortest so enemies arrive fastest; B/D pads
    cover less of the late road, so those levels carry lower hp).
-   Extended to 20 levels the same day, Boss on 5/10/15/20. Verified
-   headless with these exact mechanics and seeded spawn queues:
-   reasonable play (cheap pads first, arrow/cross mix, upgrades, hero
-   shooting), a slower medium play, and a sloppy play (slow reactions,
-   arrow-heavy, hoards gold, camps the village) each clear all 20
-   levels 32/32 runs; reasonable min base HP 5, sloppy min 1. Levels
-   7-10 were eased slightly in the same pass: the full 1-20 simulation
-   showed 9 was an outlier harder than the level-10 boss. */
-var BOSS_LEVELS = [5, 10, 15, 20];
-var BOSS_FACTOR = {5:1, 10:1.15, 15:1.45, 20:1.45};
-var LEVELS = [
-  {costs:[5,15,20,25], startGold:25, base:20,
-   count:40, interval:0.60, hp:1.15, speed:1.0,  fast:0,    armor:0,    brute:0},
-  {costs:[5,15,20,25,35], startGold:30, base:20,
-   count:50, interval:0.56, hp:1.85, speed:1.02, fast:0.22, armor:0,    brute:0},
-  {costs:[5,15,25,35,45], startGold:35, base:20,
-   count:58, interval:0.53, hp:2.50, speed:1.05, fast:0.25, armor:0.14, brute:0},
-  {costs:[10,20,30,40,55,70], startGold:40, base:20,
-   count:66, interval:0.51, hp:3.15, speed:1.07, fast:0.27, armor:0.18, brute:1},
-  {costs:[10,20,35,45,60,80], startGold:50, base:20,
-   count:76, interval:0.49, hp:3.95, speed:1.10, fast:0.30, armor:0.22, brute:2},
-  {costs:[10,20,30,40,55,70], startGold:55, base:20,
-   count:84, interval:0.47, hp:4.10, speed:1.12, fast:0.32, armor:0.25, brute:2},
-  {costs:[10,20,30,40,55,70,85], startGold:60, base:20,
-   count:90, interval:0.46, hp:4.20, speed:1.14, fast:0.33, armor:0.27, brute:3},
-  {costs:[10,20,30,40,50,65,80], startGold:75, base:20,
-   count:94, interval:0.45, hp:3.85, speed:1.16, fast:0.34, armor:0.29, brute:3},
-  {costs:[10,20,30,40,55,70,85], startGold:80, base:20,
-   count:94, interval:0.45, hp:3.60, speed:1.16, fast:0.35, armor:0.31, brute:3},
-  {costs:[15,20,30,45,55,70,90], startGold:85, base:20,
-   count:98, interval:0.44, hp:3.85, speed:1.22, fast:0.36, armor:0.30, brute:4},
-  {costs:[15,20,30,45,55,70,90], startGold:95, base:20,
-   count:104, interval:0.44, hp:3.90, speed:1.22, fast:0.36, armor:0.33, brute:5},
-  {costs:[15,20,30,45,55,70,90], startGold:110, base:20,
-   count:102, interval:0.45, hp:3.55, speed:1.18, fast:0.37, armor:0.32, brute:4},
-  {costs:[15,20,30,45,55,70,90], startGold:100, base:20,
-   count:110, interval:0.44, hp:3.65, speed:1.20, fast:0.37, armor:0.32, brute:4},
-  {costs:[15,25,35,50,60,75,90], startGold:110, base:20,
-   count:106, interval:0.44, hp:3.85, speed:1.20, fast:0.38, armor:0.32, brute:4},
-  {costs:[15,25,35,50,60,75,90], startGold:105, base:20,
-   count:112, interval:0.43, hp:4.15, speed:1.26, fast:0.38, armor:0.35, brute:5},
-  {costs:[15,25,35,50,65,80,95], startGold:120, base:20,
-   count:108, interval:0.44, hp:3.85, speed:1.22, fast:0.39, armor:0.31, brute:4},
-  {costs:[15,25,35,50,65,80,95], startGold:120, base:20,
-   count:110, interval:0.43, hp:3.70, speed:1.21, fast:0.39, armor:0.34, brute:5},
-  {costs:[15,25,35,50,65,80,95], startGold:125, base:20,
-   count:116, interval:0.43, hp:3.95, speed:1.26, fast:0.40, armor:0.33, brute:5},
-  {costs:[15,25,35,50,65,80,95], startGold:125, base:20,
-   count:116, interval:0.43, hp:4.20, speed:1.27, fast:0.40, armor:0.38, brute:6},
-  {costs:[15,25,35,50,65,80,95], startGold:160, base:20,
-   count:108, interval:0.43, hp:3.80, speed:1.22, fast:0.39, armor:0.31, brute:5}
+   Extended to 100 levels the same day, borrowing from Kingdom Rush
+   (fixed strategic pads, a new enemy kind introduced per chapter,
+   boss every 5 levels, early-call bonus) and Bloons TD (special
+   enemies that force a tower mix: fast / armoured / shielded /
+   healer / splitter). Levels 1-20 keep their verified numbers
+   (5 and 8 eased a touch after the full-code simulation found the
+   level-5 spike could still kill a reasonable run). From 21 the
+   curve is generated per chapter: HP multiplier rises slowly
+   (about 3.8 -> 4.9 before per-path factors, never exploding),
+   pressure comes from count,
+   spawn density, speed and composition, and player damage grows
+   +10% per chapter from level 21 so maxed towers keep pace.
+   Every level carries a trait (rush / swarm sea / iron armour /
+   brutes / rich / poor / fragile village / sturdy village /
+   healers / splitters / boss) that shifts at least two numbers,
+   and paths rotate through 8 layouts. Verified headless with the
+   real game code: reasonable, medium and sloppy play each clear
+   all 100 levels across multiple seeds (see build report). */
+var CHAPTERS = [
+  {name:'青青草原', theme:0},  {name:'荒野边境', theme:10},
+  {name:'沙漠绿洲', theme:10}, {name:'樱花山谷', theme:11},
+  {name:'沼泽湿地', theme:12}, {name:'雪原高地', theme:14},
+  {name:'火山熔原', theme:19}, {name:'竹林深处', theme:16},
+  {name:'暮色平原', theme:17}, {name:'熔火王座', theme:9}
 ];
+/* path difficulty: shorter road / stronger pads = tougher enemies */
+var PATH_FACTOR = [0.88, 0.90, 1.06, 0.83, 1.12, 0.98, 0.87, 1.03];
+function isBossLevel(level){ return level % 5 === 0; }
+function bossFactor(level){
+  if(level<=20) return {5:0.95, 10:1.15, 15:1.45, 20:1.45}[level] || 1;
+  var f = 1.32 + (level-25)*0.007;
+  if(level % 10 === 0) f *= 1.18;      /* every 10th is a big boss */
+  return f;
+}
+/* player damage growth from level 21: +9% per chapter */
+function dmgMulFor(level){
+  return level<=20 ? 1 : 1 + 0.10*(Math.floor((level-1)/10)-1);
+}
+var TRAITS = [
+  {id:'rush',    name:'疾风突袭'},
+  {id:'swarm',   name:'小怪海'},
+  {id:'armor',   name:'铁甲推进'},
+  {id:'brute',   name:'巨兽压阵'},
+  {id:'rich',    name:'金币丰收'},
+  {id:'poor',    name:'紧衣缩食'},
+  {id:'fragile', name:'脆弱村庄'},
+  {id:'sturdy',  name:'坚固村庄'},
+  {id:'healer',  name:'治疗队'},
+  {id:'split',   name:'分裂族群'}
+];
+var LEVELS = (function(){
+  var first20 = [
+    {costs:[5,15,20,25], startGold:25, base:20,
+     count:40, interval:0.60, hp:1.15, speed:1.0,  fast:0,    armor:0,    brute:0},
+    {costs:[5,15,20,25,35], startGold:30, base:20,
+     count:50, interval:0.56, hp:1.85, speed:1.02, fast:0.22, armor:0,    brute:0},
+    {costs:[5,15,25,35,45], startGold:35, base:20,
+     count:58, interval:0.53, hp:2.50, speed:1.05, fast:0.25, armor:0.14, brute:0},
+    {costs:[10,20,30,40,55,70], startGold:40, base:20,
+     count:66, interval:0.51, hp:3.15, speed:1.07, fast:0.27, armor:0.18, brute:1},
+    {costs:[10,20,35,45,60,80], startGold:50, base:20,
+     count:76, interval:0.49, hp:3.78, speed:1.10, fast:0.30, armor:0.22, brute:2},
+    {costs:[10,20,30,40,55,70], startGold:55, base:20,
+     count:84, interval:0.47, hp:4.10, speed:1.12, fast:0.32, armor:0.25, brute:2},
+    {costs:[10,20,30,40,55,70,85], startGold:60, base:20,
+     count:90, interval:0.46, hp:4.20, speed:1.14, fast:0.33, armor:0.27, brute:3},
+    {costs:[10,20,30,40,50,65,80], startGold:75, base:20,
+     count:94, interval:0.45, hp:3.72, speed:1.16, fast:0.34, armor:0.29, brute:3},
+    {costs:[10,20,30,40,55,70,85], startGold:80, base:20,
+     count:94, interval:0.45, hp:3.50, speed:1.16, fast:0.35, armor:0.31, brute:3},
+    {costs:[15,20,30,45,55,70,90], startGold:85, base:20,
+     count:98, interval:0.44, hp:3.85, speed:1.22, fast:0.36, armor:0.30, brute:4},
+    {costs:[15,20,30,45,55,70,90], startGold:95, base:20,
+     count:104, interval:0.44, hp:3.90, speed:1.22, fast:0.36, armor:0.33, brute:5},
+    {costs:[15,20,30,45,55,70,90], startGold:110, base:20,
+     count:102, interval:0.45, hp:3.55, speed:1.18, fast:0.37, armor:0.32, brute:4},
+    {costs:[15,20,30,45,55,70,90], startGold:100, base:20,
+     count:110, interval:0.44, hp:3.65, speed:1.20, fast:0.37, armor:0.32, brute:4},
+    {costs:[15,25,35,50,60,75,90], startGold:110, base:20,
+     count:106, interval:0.44, hp:3.85, speed:1.20, fast:0.38, armor:0.32, brute:4},
+    {costs:[15,25,35,50,60,75,90], startGold:105, base:20,
+     count:112, interval:0.43, hp:4.15, speed:1.26, fast:0.38, armor:0.35, brute:5},
+    {costs:[15,25,35,50,65,80,95], startGold:120, base:20,
+     count:108, interval:0.44, hp:3.85, speed:1.22, fast:0.39, armor:0.31, brute:4},
+    {costs:[15,25,35,50,65,80,95], startGold:120, base:20,
+     count:110, interval:0.43, hp:3.70, speed:1.21, fast:0.39, armor:0.34, brute:5},
+    {costs:[15,25,35,50,65,80,95], startGold:125, base:20,
+     count:116, interval:0.43, hp:3.95, speed:1.26, fast:0.40, armor:0.33, brute:5},
+    {costs:[15,25,35,50,65,80,95], startGold:125, base:20,
+     count:116, interval:0.43, hp:4.20, speed:1.27, fast:0.40, armor:0.38, brute:6},
+    {costs:[15,25,35,50,65,80,95], startGold:160, base:20,
+     count:108, interval:0.43, hp:3.80, speed:1.22, fast:0.39, armor:0.31, brute:5}
+  ];
+  var out = [];
+  first20.forEach(function(def,i){
+    var level = i+1;
+    def.swarm = 0; def.shield = 0; def.healer = 0; def.splitter = 0;
+    def.rewardMul = 1; def.prep = 8;
+    def.trait = isBossLevel(level) ? (level%10===0?'大魔王':'魔王降临') : '均衡推进';
+    def.name = CHAPTERS[Math.floor(i/10)].name + '·' + def.trait;
+    out.push(def);
+  });
+  var COST_SETS = [
+    [15,25,35,50,65,80,95],
+    [10,20,35,45,60,75,90],
+    [20,30,40,55,70,85,100]
+  ];
+  for(var level=21; level<=100; level++){
+    var u = (level-20)/80;                       /* 0 at 21 -> 1 at 100 */
+    var chapter = Math.floor((level-1)/10);      /* 2..9 */
+    var pathIdx = (level-1) % PATHS.length;
+    var boss = isBossLevel(level);
+    /* trait rotation: distinct within a chapter, shifted per chapter */
+    var posInChapter = (level-1) % 10;
+    var nonBossPos = [0,1,2,3,5,6,7,8].indexOf(posInChapter);
+    /* only traits whose enemy kind has unlocked; distinct per chapter */
+    var available = TRAITS.filter(function(tr){
+      if(tr.id==='healer') return level>=41;
+      if(tr.id==='split') return level>=51;
+      return true;
+    });
+    var trait = boss ? null :
+      available[(chapter*3 + nonBossPos) % available.length];
+
+    var def = {
+      costs: COST_SETS[(level*7)%3].slice(),
+      startGold: 145 + Math.round(50*u),
+      base: 20,
+      count: Math.round(106 + 40*u),
+      interval: 0.43 - 0.06*u,
+      hp: (3.78 + 1.15*u) * PATH_FACTOR[pathIdx],
+      speed: 1.22 + 0.13*u,
+      fast: 0.38 + 0.04*u,
+      armor: 0.32 + 0.03*u,
+      brute: 5 + Math.floor(u*4),
+      swarm:    0.10 + 0.06*u,
+      shield:   level>=31 ? 0.07 + 0.05*u : 0,
+      healer:   level>=41 ? 0.030 + 0.015*u : 0,
+      splitter: level>=51 ? 0.06 + 0.04*u : 0,
+      rewardMul: 1 + 0.45*u,
+      prep: 8
+    };
+    /* specials take share from the plain fast/armour bands */
+    def.fast -= (def.swarm + def.splitter)*0.5;
+    def.armor -= def.shield*0.5;
+    if(def.costs[0]===20) def.startGold += 20;   /* pricier pad set */
+    if(level % 7 === 3){                          /* occasional 6-pad map */
+      def.costs = def.costs.slice(0,6);
+      def.startGold += 15;
+    }
+    if(boss){
+      def.count -= 6; def.brute = Math.max(3, def.brute-1);
+      def.hp *= 0.94; def.prep = 9;
+      def.trait = level%10===0 ? '大魔王' : '魔王降临';
+    } else if(trait.id==='rush'){
+      def.fast += 0.10; def.swarm += 0.06;
+      def.interval *= 0.92; def.hp *= 0.92; def.speed += 0.04; def.prep = 6.5;
+      def.trait = trait.name;
+    } else if(trait.id==='swarm'){
+      def.count = Math.round(def.count*1.15); def.hp *= 0.85;
+      def.interval *= 0.88; def.swarm += 0.12; def.prep = 6.5;
+      def.trait = trait.name;
+    } else if(trait.id==='armor'){
+      def.armor += 0.10; def.shield += level>=31 ? 0.05 : 0;
+      def.count = Math.round(def.count*0.94); def.hp *= 1.04; def.speed -= 0.03;
+      def.trait = trait.name;
+    } else if(trait.id==='brute'){
+      def.brute += 2; def.count = Math.round(def.count*0.95); def.hp *= 0.97;
+      def.trait = trait.name;
+    } else if(trait.id==='rich'){
+      def.startGold += 45; def.rewardMul += 0.15;
+      def.costs = def.costs.map(function(c){ return Math.round(c*1.15/5)*5; });
+      def.count = Math.round(def.count*1.03); def.hp *= 1.00; def.prep = 10;
+      def.trait = trait.name;
+    } else if(trait.id==='poor'){
+      def.startGold -= 35; def.hp *= 0.92;
+      def.count = Math.round(def.count*0.97);
+      def.trait = trait.name;
+    } else if(trait.id==='fragile'){
+      def.base = 15; def.hp *= 0.90;
+      def.count = Math.round(def.count*0.96);
+      def.trait = trait.name;
+    } else if(trait.id==='sturdy'){
+      def.base = 26; def.hp *= 1.03;
+      def.count = Math.round(def.count*1.02);
+      def.trait = trait.name;
+    } else if(trait.id==='healer'){
+      def.healer += 0.025; def.hp *= 0.91;
+      def.trait = trait.name;
+    } else if(trait.id==='split'){
+      def.splitter += 0.08; def.hp *= 0.93;
+      def.trait = trait.name;
+    }
+    /* keep composition bands inside 0..1 so every kind can spawn */
+    var mixSum = def.fast+def.armor+def.swarm+def.shield+def.healer+def.splitter;
+    if(mixSum > 0.90){
+      var ms = 0.90/mixSum;
+      def.fast*=ms; def.armor*=ms; def.swarm*=ms;
+      def.shield*=ms; def.healer*=ms; def.splitter*=ms;
+    }
+    def.interval = Math.max(0.32, def.interval);
+    def.name = CHAPTERS[chapter].name + '·' + def.trait;
+    out.push(def);
+  }
+  return out;
+})();
 var TOWER_TYPES = {
   arrow:{name:'箭塔', range:275, dmg:17, rate:2.4, boltSpeed:760},
   cross:{name:'弩塔', range:335, dmg:56, rate:0.75, boltSpeed:900}
@@ -473,12 +659,14 @@ function distToPath(path,x,y){
 
 function newGame(level){
   var def = LEVELS[level-1];
-  var path = PATHS[(level-1)%PATHS.length];
-  var theme = THEMES[level-1];
+  /* levels 1-20 keep their original 4-path rotation; 21+ rotates all 8 */
+  var pathIdx = level<=20 ? (level-1)%4 : (level-1)%PATHS.length;
+  var path = PATHS[pathIdx];
+  var theme = themeFor(level);
   var rng = mulberry(level*7919+13);
 
   /* build pads at hand-placed spots beside the path */
-  var spots = PAD_SPOTS[(level-1)%PAD_SPOTS.length];
+  var spots = PAD_SPOTS[pathIdx];
   var pads = def.costs.map(function(cost,i){
     var sp = spots[i % spots.length];
     return {x:sp[0],y:sp[1],cost:cost,paid:0,tower:null,shake:0,justBuilt:false};
@@ -501,21 +689,51 @@ function newGame(level){
   }
   deco.sort(function(a,b){return a.y-b.y;});
 
-  /* spawn queue */
+  /* spawn queue: cumulative composition bands, each kind gated to
+     appear only after the opening stretch (new kinds from level 21) */
   var queue=[];
   for(var i=0;i<def.count;i++){
     var r=rng(), type='grunt';
     var frac=i/def.count;
-    if(frac>0.18 && r<def.fast) type='fast';
-    else if(frac>0.35 && r<def.fast+def.armor) type='armor';
+    var band=0;
+    var kinds=[
+      ['swarm',   def.swarm,    0.08],
+      ['fast',    def.fast,     0.18],
+      ['shield',  def.shield,   0.30],
+      ['armor',   def.armor,    0.35],
+      ['splitter',def.splitter, 0.40],
+      ['healer',  def.healer,   0.45]
+    ];
+    for(var ki=0;ki<kinds.length;ki++){
+      band+=kinds[ki][1];
+      if(r<band){ if(frac>kinds[ki][2]) type=kinds[ki][0]; break; }
+    }
     queue.push(type);
   }
-  /* brutes sprinkled in later half + boss at end on 5/10/15/20 */
+  /* keep healers spaced out so they cannot chain-heal each other */
+  for(var hi=0;hi<queue.length;hi++){
+    if(queue[hi]!=='healer') continue;
+    for(var hj=hi+1;hj<Math.min(queue.length,hi+9);hj++){
+      if(queue[hj]==='healer'){
+        for(var hk=hj+8;hk<queue.length;hk++){
+          if(queue[hk]!=='healer' && queue[hk]!=='brute'){
+            queue[hj]=queue[hk]; queue[hk]='healer'; break;
+          }
+        }
+      }
+    }
+  }
+  /* cap healers: an unlucky queue roll must not flood the level */
+  var healerCap = 4 + Math.floor(level/25), healerSeen = 0;
+  for(var ci2=0;ci2<queue.length;ci2++){
+    if(queue[ci2]==='healer' && ++healerSeen>healerCap) queue[ci2]='grunt';
+  }
+  /* brutes sprinkled in later half + boss at end every 5 levels */
   for(var bIdx=0;bIdx<def.brute;bIdx++){
     var pos=Math.floor(def.count*(0.55+0.4*(bIdx+1)/(def.brute+1)));
     queue.splice(clamp(pos,0,queue.length),0,'brute');
   }
-  if(BOSS_LEVELS.indexOf(level)>=0) queue.push('boss');
+  if(isBossLevel(level)) queue.push('boss');
 
   var heroStart = pads[0] ? {x:pads[0].x,y:pads[0].y+14} : {x:360,y:700};
 
@@ -525,7 +743,8 @@ function newGame(level){
     hero:{x:heroStart.x,y:heroStart.y,vx:0,vy:0,face:1,walk:0,slashCd:0,slashT:0,slashAng:0,pending:null},
     enemies:[], bolts:[], coins:[], parts:[], floats:[],
     queue:queue, total:queue.length, spawned:0, kills:0, leaked:0,
-    spawnT:0, phase:'prep', prepT:8, time:0, shake:0, over:false, won:false,
+    dmgMul:dmgMulFor(level),
+    spawnT:0, phase:'prep', prepT:def.prep||8, time:0, shake:0, over:false, won:false,
     tipT:0
   };
   paused=false; speedMul=1;
@@ -620,7 +839,7 @@ $('earlyBtn').onclick=function(){
 };
 $('pauseBtn').onclick=function(){
   if(inMenu||!G||G.over) return;
-  paused=true; $('pauseSub').textContent='第 '+G.level+' 关 · 已击杀 '+G.kills;
+  paused=true; $('pauseSub').textContent='第 '+G.level+' 关 · '+G.def.name+' · 已击杀 '+G.kills;
   $('pauseOv').classList.remove('hidden');
 };
 $('resumeBtn').onclick=function(){ paused=false; $('pauseOv').classList.add('hidden'); };
@@ -631,7 +850,7 @@ $('soundBtn').onclick=function(){ soundOn=!soundOn;
   $('soundBtn').setAttribute('aria-pressed',!soundOn);
   $('soundBtn').style.opacity=soundOn?'1':'0.55'; if(soundOn) audio(); };
 $('startBtn').onclick=function(){ audio(); startLevel(curLevel); };
-$('nextBtn').onclick=function(){ startLevel(Math.min(20,curLevel+1)); };
+$('nextBtn').onclick=function(){ startLevel(Math.min(100,curLevel+1)); };
 $('againBtn').onclick=function(){ startLevel(curLevel); };
 $('resMenuBtn').onclick=toMenu;
 
@@ -647,16 +866,20 @@ function spawnEnemy(type){
   var def=G.def, p=G.path[0];
   var base={grunt:{hp:24,sp:58,r:24,reward:3,dmg:1},
             fast:{hp:16,sp:102,r:19,reward:3,dmg:1},
+            swarm:{hp:10,sp:92,r:16,reward:2,dmg:1},
             armor:{hp:72,sp:42,r:27,reward:6,dmg:2},
+            shield:{hp:88,sp:40,r:28,reward:8,dmg:2},
+            healer:{hp:58,sp:47,r:24,reward:10,dmg:1},
+            splitter:{hp:82,sp:50,r:30,reward:7,dmg:2},
             brute:{hp:300,sp:36,r:42,reward:24,dmg:5},
             boss:{hp:560,sp:30,r:58,reward:80,dmg:10}}[type];
-  var hp=base.hp*def.hp*(type==='boss'?(BOSS_FACTOR[G.level]||1):1);
+  var hp=base.hp*def.hp*(type==='boss'?bossFactor(G.level):1);
   G.enemies.push({
     type:type,x:p[0]+rand(-14,14),y:p[1]+rand(-14,14),
     seg:0,t:0,traveled:0,lane:rand(-24,24),
     hp:hp,maxHp:hp,sp:base.sp*def.speed*rand(0.92,1.08),
-    r:base.r,reward:base.reward,dmg:base.dmg,
-    walk:rand(0,6.28),flash:0,slow:0,dead:false
+    r:base.r,reward:Math.round(base.reward*(def.rewardMul||1)),dmg:base.dmg,
+    walk:rand(0,6.28),flash:0,slow:0,dead:false,healCd:rand(0.8,1.8),healPulse:0
   });
   G.spawned++;
 }
@@ -683,6 +906,21 @@ function dropCoins(x,y,total){
 }
 function killEnemy(e){
   e.dead=true; G.kills++;
+  /* splitter bursts into two small swarmers where it fell */
+  if(e.type==='splitter'){
+    for(var si=0;si<2;si++){
+      var childHp=10*G.def.hp*0.65;
+      G.enemies.push({
+        type:'swarm',x:e.x+(si?18:-18),y:e.y,
+        seg:e.seg,t:e.t,traveled:e.traveled,lane:e.lane+(si?18:-18),
+        hp:childHp,maxHp:childHp,sp:92*G.def.speed*rand(0.95,1.1),
+        r:16,reward:1,dmg:1,walk:rand(0,6.28),flash:0,slow:0,dead:false,
+        healCd:0,healPulse:0
+      });
+      G.total++;
+    }
+    burst(e.x,e.y,'#c084fc',14,170,6);
+  }
   dropCoins(e.x,e.y,e.reward);
   burst(e.x,e.y,'#e83a30',e.type==='boss'?46:12,190,7);
   burst(e.x,e.y,'#ffb03a',6,140,5);
@@ -718,7 +956,7 @@ function update(dt){
   /* prep countdown */
   if(G.phase==='prep'){
     G.prepT-=dt;
-    $('countdown').textContent='敌人 '+Math.ceil(Math.max(0,G.prepT))+' 秒后到达';
+    $('countdown').textContent=G.def.name+' · 敌人 '+Math.ceil(Math.max(0,G.prepT))+' 秒后到达';
     if(G.prepT<=0) beginBattle();
   }
 
@@ -728,7 +966,11 @@ function update(dt){
     if(G.spawnT<=0){
       spawnEnemy(G.queue.shift());
       var next=G.queue[0];
-      G.spawnT=G.def.interval*(next==='brute'||next==='boss'?2.4:1)*rand(0.8,1.2);
+      var gapF=(next==='brute'||next==='boss')?2.4:
+               next==='swarm'?0.45:
+               next==='healer'?1.6:
+               (next==='shield'||next==='splitter')?1.3:1;
+      G.spawnT=G.def.interval*gapF*rand(0.8,1.2);
       syncHUD();
     }
   }
@@ -812,7 +1054,8 @@ function update(dt){
       hero.slashCd=0.55; hero.slashT=0.38;
       hero.slashAng=Math.atan2(near.y-hero.y,near.x-hero.x);
       hero.face=near.x>=hero.x?1:-1;
-      hero.pending={t:0.20,target:near,dmg:15+G.level*3.5};
+      hero.pending={t:0.20,target:near,
+        dmg:(15+Math.min(G.level,20)*3.5)*G.dmgMul};
     }
   }
 
@@ -821,7 +1064,29 @@ function update(dt){
     var en=G.enemies[m];
     if(en.dead){ G.enemies.splice(m,1); continue; }
     en.flash=Math.max(0,en.flash-dt);
-    en.walk+=dt*(en.type==='fast'?15:10);
+    en.healPulse=Math.max(0,(en.healPulse||0)-dt);
+    /* healer mends the most-injured ally nearby (never itself/boss) */
+    if(en.type==='healer'){
+      en.healCd-=dt;
+      if(en.healCd<=0){
+        en.healCd=2.4;
+        var patient=null, worst=0.98;
+        for(var hi2=0;hi2<G.enemies.length;hi2++){
+          var ally=G.enemies[hi2];
+          if(ally===en||ally.dead||ally.type==='boss') continue;
+          if(dist(en.x,en.y,ally.x,ally.y)>135) continue;
+          var ratio=ally.hp/ally.maxHp;
+          if(ratio<worst){ worst=ratio; patient=ally; }
+        }
+        if(patient){
+          var amount=(12+G.level*0.15)*(patient.type==='brute'?0.5:1);
+          patient.hp=Math.min(patient.maxHp,patient.hp+amount);
+          en.healPulse=0.45; patient.healPulse=0.45;
+          burst(patient.x,patient.y-24,'#7ee05a',5,80,4);
+        }
+      }
+    }
+    en.walk+=dt*(en.type==='fast'||en.type==='swarm'?15:10);
     var move=en.sp*dt;
     while(move>0 && en.seg<G.path.length-1){
       var a=G.path[en.seg], b=G.path[en.seg+1];
@@ -872,8 +1137,8 @@ function update(dt){
         t2.recoil=1;
         G.bolts.push({x:pad2.x+Math.cos(t2.ang)*30,y:pad2.y-128+Math.sin(t2.ang)*30,
           target:best,tx:best.x,ty:best.y-14,
-          dmg:spec.dmg*(1+0.65*(t2.lv-1)),spd:spec.boltSpeed,
-          heavy:t2.type==='cross'});
+          dmg:spec.dmg*(1+0.65*(t2.lv-1))*G.dmgMul,spd:spec.boltSpeed,
+          heavy:t2.type==='cross',towerType:t2.type});
         sndShoot();
       }
     }
@@ -887,7 +1152,11 @@ function update(dt){
     if(bd<=step+8){
       var tgt=bolt.target;
       if(tgt && !tgt.dead){
-        tgt.hp-=bolt.dmg; tgt.flash=0.12;
+        /* shield-bearers shrug off arrow-tower shots; crossbow and
+           the hero's own bow hit them at full strength */
+        var hitDmg=(tgt.type==='shield' && bolt.towerType==='arrow')
+          ? bolt.dmg*0.55 : bolt.dmg;
+        tgt.hp-=hitDmg; tgt.flash=0.12;
         burst(tgt.x,tgt.y-16,bolt.heroArrow?'#ffe9b0':(bolt.heavy?'#ffd83d':'#ffffff'),
           bolt.heavy?7:4,150,4);
         if(tgt.hp<=0) killEnemy(tgt);
@@ -956,23 +1225,23 @@ function endGame(won){
   if(won){
     stars = G.baseHP>=G.baseMax*0.85?3:(G.baseHP>=G.baseMax*0.45?2:1);
     starsGot[G.level]=Math.max(starsGot[G.level]||0,stars);
-    unlocked=Math.max(unlocked,Math.min(20,G.level+1));
+    unlocked=Math.max(unlocked,Math.min(100,G.level+1));
     sndWin();
     burst(G.hero.x,G.hero.y-60,'#ffd83d',40,260,7);
     burst(G.hero.x,G.hero.y-60,'#7ee05a',30,220,6);
   } else sndLose();
   setTimeout(function(){
-    $('resTitle').textContent = won ? (G.level===20?'全部通关！':'胜利！') : '村庄被攻破了';
+    $('resTitle').textContent = won ? (G.level===100?'全部通关！':'胜利！') : '村庄被攻破了';
     var s=''; for(var i=0;i<3;i++)
       s+='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="'+(i<stars?'#F59E0B':'#E7DCC8')+'" stroke="'+(i<stars?'#B45309':'#CBBFA5')+'" stroke-width="1.2" stroke-linejoin="round"/></svg>';
     $('resStars').innerHTML=s;
     $('resSub').textContent = won
-      ? (G.level===20?'20 关全部守住，领主大人威武！':'第 '+G.level+' 关守住了，下一关敌人更多')
+      ? (G.level===100?'100 关全部守住，领主大人威武！':'第 '+G.level+' 关守住了，下一关：'+LEVELS[G.level].name)
       : '别灰心：先建便宜的塔，金币会自动飞进口袋，站在塔旁升级';
     $('resKills').textContent=G.kills;
     $('resBase').textContent=Math.max(0,G.baseHP);
     $('resGold').textContent=Math.round(G.gold);
-    $('nextBtn').style.display = won && G.level<20 ? 'flex':'none';
+    $('nextBtn').style.display = won && G.level<100 ? 'flex':'none';
     $('nextBtn').textContent='下一关（第 '+(G.level+1)+' 关）';
     $('resultOv').classList.remove('hidden');
   }, won?900:600);
@@ -1044,7 +1313,7 @@ function drawPath(){
   }
   /* spawn cave marker */
   var s=path[0];
-  if(s[0]>W-60||s[1]<60){
+  if(s[0]>W-60||s[0]<60||s[1]<60||s[1]>H-60){
     ctx.fillStyle='rgba(90,30,20,0.85)';
     ellipse(clamp(s[0],30,W-30),clamp(s[1],140,H-160),34,20); ctx.fill();
   }
@@ -1260,7 +1529,13 @@ function drawEnemy(e){
   ellipse(x-step,e.y+r*0.66,r*0.34,r*0.2); ctx.fill();
   ellipse(x+step,e.y+r*0.66,r*0.34,r*0.2); ctx.fill();
   /* body */
-  var bodyC = e.type==='fast' ? '#f0563f' : (e.type==='armor' ? '#d63a2c' : '#e83a30');
+  var bodyC = e.type==='fast' ? '#f0563f' :
+              e.type==='armor' ? '#d63a2c' :
+              e.type==='swarm' ? '#f2762e' :
+              e.type==='shield' ? '#c94a3a' :
+              e.type==='healer' ? '#e86a92' :
+              e.type==='splitter' ? '#9b4dca' :
+              e.type==='boss' ? '#c22e4a' : '#e83a30';
   if(e.flash>0) bodyC='#ffffff';
   ctx.fillStyle=bodyC;
   ellipse(x,y,r,r*0.94); ctx.fill();
@@ -1275,8 +1550,26 @@ function drawEnemy(e){
   var swing=Math.sin(e.walk)*r*0.35;
   ctx.beginPath(); ctx.moveTo(x-r*0.8,y); ctx.lineTo(x-r*1.12,y+r*0.4+swing); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x+r*0.8,y); ctx.lineTo(x+r*1.12,y+r*0.4-swing); ctx.stroke();
+  /* healer aura + heal pulse ring */
+  if(e.type==='healer'){
+    ctx.strokeStyle='rgba(126,224,90,'+(e.healPulse>0?0.75:0.30)+')';
+    ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(x,y,r*(1.35+(e.healPulse>0?(0.45-e.healPulse)*0.9:0)),0,Math.PI*2); ctx.stroke();
+  }
+  if(e.healPulse>0 && e.type!=='healer'){
+    ctx.strokeStyle='rgba(126,224,90,0.8)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(x,y,r*1.25,0,Math.PI*2); ctx.stroke();
+  }
+  /* splitter crack down the middle */
+  if(e.type==='splitter'){
+    ctx.strokeStyle='rgba(60,20,90,0.85)'; ctx.lineWidth=3.4; ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(x,y-r*0.95); ctx.lineTo(x-r*0.16,y-r*0.45);
+    ctx.lineTo(x+r*0.14,y-r*0.05); ctx.lineTo(x-r*0.1,y+r*0.5);
+    ctx.lineTo(x,y+r*0.9); ctx.stroke();
+  }
   /* horns / helmet */
-  if(e.type==='armor'||e.type==='boss'){
+  if(e.type==='armor'||e.type==='boss'||e.type==='shield'){
     ctx.fillStyle=e.flash>0?'#fff':'#9aa3b2';
     ctx.beginPath(); ctx.arc(x,y-r*0.34,r*0.78,Math.PI,0); ctx.closePath(); ctx.fill();
     ctx.fillStyle='#78828f'; rr(x-r*0.82,y-r*0.42,r*1.64,r*0.24,4); ctx.fill();
@@ -1323,6 +1616,34 @@ function drawEnemy(e){
     ctx.fillStyle='#6e4a3a';
     ellipse(x-r*0.85,y-r*0.42,r*0.4,r*0.3); ctx.fill();
     ellipse(x+r*0.85,y-r*0.42,r*0.4,r*0.3); ctx.fill();
+  }
+  /* shield-bearer's blue shield, held toward the village */
+  if(e.type==='shield'){
+    var sdir=(e.dirx||-1)>=0?1:-1;
+    ctx.fillStyle='rgba(90,170,255,0.30)';
+    ellipse(x+sdir*r*0.72,y+r*0.05,r*0.52,r*0.85); ctx.fill();
+    ctx.strokeStyle='#5b8dd9'; ctx.lineWidth=4.5;
+    ellipse(x+sdir*r*0.72,y+r*0.05,r*0.52,r*0.85); ctx.stroke();
+    ctx.fillStyle='#dceaff';
+    ellipse(x+sdir*r*0.72,y+r*0.05,r*0.16,r*0.24); ctx.fill();
+  }
+  /* healer's green cross */
+  if(e.type==='healer'){
+    ctx.fillStyle='#ffffff';
+    ellipse(x,y-r*1.28,r*0.42,r*0.42); ctx.fill();
+    ctx.fillStyle='#3da33d';
+    rr(x-r*0.11,y-r*1.52,r*0.22,r*0.48,2); ctx.fill();
+    rr(x-r*0.24,y-r*1.39,r*0.48,r*0.22,2); ctx.fill();
+  }
+  /* boss crown */
+  if(e.type==='boss'){
+    ctx.fillStyle='#ffd83d';
+    ctx.beginPath();
+    ctx.moveTo(x-r*0.42,y-r*0.98); ctx.lineTo(x-r*0.42,y-r*1.3);
+    ctx.lineTo(x-r*0.18,y-r*1.1); ctx.lineTo(x,y-r*1.42);
+    ctx.lineTo(x+r*0.18,y-r*1.1); ctx.lineTo(x+r*0.42,y-r*1.3);
+    ctx.lineTo(x+r*0.42,y-r*0.98); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#e83a30'; ellipse(x,y-r*1.08,r*0.09,r*0.09); ctx.fill();
   }
   /* hp bar */
   if(e.hp<e.maxHp){
