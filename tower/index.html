@@ -76,26 +76,27 @@
     animation:pulse 1s ease-in-out infinite}
   @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.72)}}
 
-  /* ---------- 底部控制:选塔(左) · 提示(中上) · 迎敌(右) ---------- */
+  /* ---------- 选塔:左侧中上部竖排小图标(主人指定位置,约为原横排一半宽);
+     迎敌钮仍在右下 ---------- */
   #controls{position:absolute;left:0;right:0;bottom:0;z-index:5;pointer-events:none;
     padding:0 12px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     display:flex;align-items:flex-end;gap:8px}
-  #towerPick{pointer-events:auto;display:flex;gap:4px;padding:4px;border-radius:18px;
+  #towerPick{position:absolute;left:6px;top:27%;z-index:6;pointer-events:auto;
+    display:flex;flex-direction:column;gap:3px;padding:3px;border-radius:14px;
     background:var(--c-hud);border:2px solid var(--c-hud-line);
     box-shadow:0 6px 18px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.16);
     backdrop-filter:blur(4px)}
-  .towerBtn{border:2px solid transparent;border-radius:14px;padding:5px 9px;
-    min-width:60px;min-height:46px;background:transparent;color:#E7EFE4;text-align:center;
+  .towerBtn{border:2px solid transparent;border-radius:11px;padding:3px 1px;
+    width:40px;min-width:40px;min-height:42px;background:transparent;color:#E7EFE4;text-align:center;
     transition:background .16s,transform .15s var(--ease),color .16s}
-  .towerBtn .tName{font-size:14px;font-weight:900;display:flex;align-items:center;
-    justify-content:center;gap:4px;line-height:1.15;white-space:nowrap}
-  .towerBtn .tDesc{display:block;font-size:10px;font-weight:800;opacity:.75;
-    margin-top:1px;line-height:1.15;white-space:nowrap}
+  .towerBtn .tName{font-size:11px;font-weight:900;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:1px;line-height:1.15;white-space:nowrap}
+  .towerBtn .tDesc{display:none}
   .towerBtn.sel{background:linear-gradient(180deg,var(--c-primary-hi),var(--c-primary));
     color:var(--c-on-primary);border-color:#FFEDD5;
     box-shadow:0 3px 0 #C2410C,inset 0 2px 0 rgba(255,255,255,.5)}
   .towerBtn:active{transform:scale(.95)}
-  .tIcon{width:16px;height:16px;flex:none}
+  .tIcon{width:14px;height:14px;flex:none}
   /* 底部提示胶囊按主人要求隐藏(升级中/金币不足等都不显示,不挡画面);
      可用金币改到领主头上显示 */
   #tip{display:none !important;position:absolute;left:50%;transform:translateX(-50%);
@@ -178,8 +179,9 @@
     .stat b{font-size:16px}.stat .sIcon{width:15px;height:15px}
     .iconBtn{width:42px;height:42px}
     #controls{padding-left:8px;padding-right:8px}
-    .towerBtn{min-width:56px;min-height:44px;padding:4px 7px}
-    .towerBtn .tName{font-size:13px}.towerBtn .tDesc{font-size:9.5px}
+    #towerPick{left:5px}
+    .towerBtn{width:40px;min-width:40px;min-height:42px;padding:3px 1px}
+    .towerBtn .tName{font-size:11px}
     #earlyBtn{min-height:48px;padding:8px 14px;font-size:15px}
     #tip{font-size:12.5px;bottom:calc(70px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   }
@@ -211,17 +213,18 @@
 
     <div id="countdown" role="timer"></div>
 
-    <div id="controls">
-      <div id="towerPick" role="group" aria-label="选择塔类型">
-        <button class="towerBtn sel" id="btnArrow" aria-pressed="true">
+    <div id="towerPick" role="group" aria-label="选择塔类型">
+        <button class="towerBtn sel" id="btnArrow" aria-pressed="true" aria-label="箭塔，射速快打小怪">
           <span class="tName"><svg class="tIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L17 7" stroke="#B45309" stroke-width="2.4" stroke-linecap="round"/><path d="M17 3 L21 3 L21 7 L14 7 Z" fill="#2563EB"/><path d="M4 20 L4 15 L9 20 Z" fill="#DC2626"/></svg>箭塔</span>
           <span class="tDesc">射速快·小怪</span>
         </button>
-        <button class="towerBtn" id="btnCross" aria-pressed="false">
+        <button class="towerBtn" id="btnCross" aria-pressed="false" aria-label="弩塔，伤害高打大怪">
           <span class="tName"><svg class="tIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 Q12 2 21 8" stroke="#B45309" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M3 8 L21 8" stroke="#9CA3AF" stroke-width="1.2"/><path d="M12 6 L12 20" stroke="#92400E" stroke-width="2.6" stroke-linecap="round"/><path d="M12 2 L15 7 L9 7 Z" fill="#2563EB"/></svg>弩塔</span>
           <span class="tDesc">伤害高·大怪</span>
         </button>
-      </div>
+    </div>
+
+    <div id="controls">
       <div id="tip">拖动屏幕移动领主</div>
       <button id="earlyBtn" style="display:none">提前迎敌<span class="bonus">+5 金</span></button>
     </div>
