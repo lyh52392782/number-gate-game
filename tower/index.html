@@ -96,7 +96,9 @@
     box-shadow:0 3px 0 #C2410C,inset 0 2px 0 rgba(255,255,255,.5)}
   .towerBtn:active{transform:scale(.95)}
   .tIcon{width:16px;height:16px;flex:none}
-  #tip{position:absolute;left:50%;transform:translateX(-50%);
+  /* 底部提示胶囊按主人要求隐藏(升级中/金币不足等都不显示,不挡画面);
+     可用金币改到领主头上显示 */
+  #tip{display:none !important;position:absolute;left:50%;transform:translateX(-50%);
     bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     max-width:min(88%,420px);text-align:center;pointer-events:none;
     background:rgba(24,38,26,.78);color:#fff;border:1.5px solid var(--c-hud-line);
@@ -1462,6 +1464,31 @@ function drawHero(){
 function mlKeys(){ return keys['a']||keys['d']||keys['w']||keys['s']||
   keys['arrowleft']||keys['arrowright']||keys['arrowup']||keys['arrowdown']; }
 
+/* 领主头上的可用金币牌:金币图标+数字,跟随领主移动,实时与顶部 HUD 一致 */
+function drawHeroGold(){
+  if(inMenu || !G) return;
+  var hero=G.hero;
+  var moving=(joy.active&&(Math.abs(joy.dx)>0.12||Math.abs(joy.dy)>0.12))||mlKeys();
+  var bob=moving?Math.abs(Math.sin(hero.walk))*5:Math.sin(G.time*2.2)*1.6;
+  var txt=String(Math.round(G.gold));
+  ctx.font='600 27px "Fredoka","PingFang SC","Microsoft YaHei",sans-serif';
+  var tw=ctx.measureText(txt).width;
+  var pw=tw+54, ph=40;
+  var cx=clamp(hero.x,pw/2+6,W-pw/2-6);
+  var cy=hero.y-bob-112;
+  ctx.fillStyle='rgba(0,0,0,0.22)';
+  rr(cx-pw/2,cy-ph/2+3,pw,ph,20); ctx.fill();
+  ctx.fillStyle='rgba(24,38,26,0.85)';
+  rr(cx-pw/2,cy-ph/2,pw,ph,20); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.38)'; ctx.lineWidth=2;
+  rr(cx-pw/2,cy-ph/2,pw,ph,20); ctx.stroke();
+  drawCoin(cx-pw/2+23,cy,12,1);
+  ctx.fillStyle='#FFD83D';
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillText(txt,cx-pw/2+42,cy+1);
+  ctx.textBaseline='alphabetic';
+}
+
 function draw(){
   if(!G) return;
   ctx.setTransform(DPR*viewScale,0,0,DPR*viewScale,0,0);
@@ -1543,6 +1570,8 @@ function draw(){
     ctx.fillStyle=f.color; ctx.fillText(f.txt,f.x,f.y);
   });
   ctx.globalAlpha=1;
+  /* 领主头上可用金币(画在最上层,不被塔/敌人/悬崖挡住) */
+  drawHeroGold();
   /* joystick */
   if(joy.active){
     ctx.fillStyle='rgba(255,255,255,0.20)';
