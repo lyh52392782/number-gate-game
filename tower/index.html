@@ -228,7 +228,7 @@
     <div class="overlay" id="menuOv">
       <div class="panel">
         <h1>领主塔防建造</h1>
-        <p class="sub">箭塔还是弩塔？领主大人，这波敌人该怎么防？</p>
+        <p class="sub">共 20 关，Boss 在第 5、10、15、20 关。箭塔还是弩塔？领主大人，这波敌人该怎么防？</p>
         <button class="bigBtn" id="startBtn">开始第 1 关</button>
         <div class="towerCards">
           <div class="towerCard">
@@ -281,7 +281,7 @@
 
 <script>
 "use strict";
-/* ================= 领主塔防建造 · 10关 =================
+/* ================= 领主塔防建造 · 20关 =================
    玩法参考视频:领主跑动 -> 站虚线框花金币建箭塔/弩塔 ->
    红色敌群沿土路涌向村庄 -> 塔射弩箭 -> 敌人掉金币自动飞入领主口袋 -> 扩建 */
 var W = 720, H = 1280;
@@ -368,18 +368,37 @@ var THEMES = [
   {grass:'#5e8a5e',grass2:'#527c52',path:'#d8c096',pathEdge:'#c0a474',cliff:'#5f6478',cliffD:'#43475c',tree:'#2f5c46',treeD:'#1f4230'},
   {grass:'#4e7a68',grass2:'#426c5a',path:'#cfb78c',pathEdge:'#b39868',cliff:'#565a70',cliffD:'#3c3f52',tree:'#274e3e',treeD:'#18382c'},
   {grass:'#dfe9ee',grass2:'#cfdde6',path:'#c9b18a',pathEdge:'#ae9468',cliff:'#93a5b5',cliffD:'#6e8195',tree:'#3d6e5e',treeD:'#2b5044'},
-  {grass:'#5a4a52',grass2:'#4e3f46',path:'#c8a878',pathEdge:'#a8895a',cliff:'#4a3f4a',cliffD:'#332a33',tree:'#6e3a2a',treeD:'#4e281c'}
+  {grass:'#5a4a52',grass2:'#4e3f46',path:'#c8a878',pathEdge:'#a8895a',cliff:'#4a3f4a',cliffD:'#332a33',tree:'#6e3a2a',treeD:'#4e281c'},
+  /* 11-20: desert / cherry / marsh / autumn / snow dusk / savanna /
+     bamboo / dusk / ice / volcano */
+  {grass:'#cfa856',grass2:'#c29c4a',path:'#ecd9a8',pathEdge:'#c8a860',cliff:'#9a7a52',cliffD:'#77572f',tree:'#5e7d3a',treeD:'#425c28'},
+  {grass:'#7ec850',grass2:'#6fb843',path:'#f0dcb0',pathEdge:'#d8bc82',cliff:'#8a7f8c',cliffD:'#655a6b',tree:'#e88bb0',treeD:'#c65f8c'},
+  {grass:'#4f9e7a',grass2:'#438c6a',path:'#dcc394',pathEdge:'#bfa26e',cliff:'#4f6b6b',cliffD:'#374f4f',tree:'#2e6e4e',treeD:'#1f4f36'},
+  {grass:'#b87a3a',grass2:'#a66c30',path:'#ecd3a0',pathEdge:'#d0ac6e',cliff:'#7a5a4a',cliffD:'#5c4234',tree:'#c24a2a',treeD:'#94331c'},
+  {grass:'#cfdce8',grass2:'#bccfde',path:'#c9b18a',pathEdge:'#ae9468',cliff:'#7e93a8',cliffD:'#5a6f84',tree:'#3d6e5e',treeD:'#2b5044'},
+  {grass:'#c2a84e',grass2:'#b0963f',path:'#e8d5a0',pathEdge:'#c9ab6a',cliff:'#8a7355',cliffD:'#68543c',tree:'#7a8a35',treeD:'#5a6625'},
+  {grass:'#58b368',grass2:'#4aa357',path:'#e6d3a0',pathEdge:'#cbb078',cliff:'#5f7a68',cliffD:'#43594a',tree:'#2e8a4a',treeD:'#1f6634'},
+  {grass:'#6a7a9e',grass2:'#5c6c8e',path:'#d8c096',pathEdge:'#b39868',cliff:'#4e4a6b',cliffD:'#36324e',tree:'#3a5a6e',treeD:'#28404e'},
+  {grass:'#e2eef2',grass2:'#d0e2ea',path:'#c4ae84',pathEdge:'#a89060',cliff:'#93aebf',cliffD:'#6e8a9e',tree:'#4a7a8a',treeD:'#33565f'},
+  {grass:'#4a3a3a',grass2:'#3f3030',path:'#c8a878',pathEdge:'#a8895a',cliff:'#3a2e2e',cliffD:'#281e1e',tree:'#8a4a2a',treeD:'#65331c'}
 ];
 /* Difficulty curve rebalanced by simulation (2026-12-18): the old curve
    multiplied enemy HP ~8.6x by level 10 while player firepower only grew
    from 4 to 7 towers, so level 5+ was mathematically unwinnable.
-   Now HP growth flattens after the level-5 boss spike and late levels
-   ramp via count / composition / speed / brutes instead. Level 7's hp
-   is higher than 8-10 because path C's pads cover far more road than
-   path D's. Verified with a headless sim of these exact mechanics and
-   the game's seeded spawn queues: reasonable play (cheap pads first,
-   arrow/cross mix, upgrades, hero shooting) clears level 5 and 10
-   16/16 runs with base HP to spare. */
+   HP growth stays flat after the level-5 boss spike; late levels ramp
+   via count / composition / speed / brutes instead, with per-path
+   adjustments (path A is shortest so enemies arrive fastest; B/D pads
+   cover less of the late road, so those levels carry lower hp).
+   Extended to 20 levels the same day, Boss on 5/10/15/20. Verified
+   headless with these exact mechanics and seeded spawn queues:
+   reasonable play (cheap pads first, arrow/cross mix, upgrades, hero
+   shooting), a slower medium play, and a sloppy play (slow reactions,
+   arrow-heavy, hoards gold, camps the village) each clear all 20
+   levels 32/32 runs; reasonable min base HP 5, sloppy min 1. Levels
+   7-10 were eased slightly in the same pass: the full 1-20 simulation
+   showed 9 was an outlier harder than the level-10 boss. */
+var BOSS_LEVELS = [5, 10, 15, 20];
+var BOSS_FACTOR = {5:1, 10:1.15, 15:1.45, 20:1.45};
 var LEVELS = [
   {costs:[5,15,20,25], startGold:25, base:20,
    count:40, interval:0.60, hp:1.15, speed:1.0,  fast:0,    armor:0,    brute:0},
@@ -394,13 +413,33 @@ var LEVELS = [
   {costs:[10,20,30,40,55,70], startGold:55, base:20,
    count:84, interval:0.47, hp:4.10, speed:1.12, fast:0.32, armor:0.25, brute:2},
   {costs:[10,20,30,40,55,70,85], startGold:60, base:20,
-   count:90, interval:0.46, hp:4.35, speed:1.14, fast:0.33, armor:0.27, brute:3},
-  {costs:[10,20,30,40,50,65,80], startGold:70, base:20,
-   count:94, interval:0.45, hp:3.95, speed:1.16, fast:0.34, armor:0.29, brute:3},
-  {costs:[10,20,30,40,55,70,85], startGold:75, base:20,
-   count:98, interval:0.45, hp:3.95, speed:1.19, fast:0.35, armor:0.31, brute:4},
+   count:90, interval:0.46, hp:4.20, speed:1.14, fast:0.33, armor:0.27, brute:3},
+  {costs:[10,20,30,40,50,65,80], startGold:75, base:20,
+   count:94, interval:0.45, hp:3.85, speed:1.16, fast:0.34, armor:0.29, brute:3},
+  {costs:[10,20,30,40,55,70,85], startGold:80, base:20,
+   count:94, interval:0.45, hp:3.60, speed:1.16, fast:0.35, armor:0.31, brute:3},
   {costs:[15,20,30,45,55,70,90], startGold:85, base:20,
-   count:102, interval:0.44, hp:3.95, speed:1.22, fast:0.36, armor:0.33, brute:5}
+   count:98, interval:0.44, hp:3.85, speed:1.22, fast:0.36, armor:0.30, brute:4},
+  {costs:[15,20,30,45,55,70,90], startGold:95, base:20,
+   count:104, interval:0.44, hp:3.90, speed:1.22, fast:0.36, armor:0.33, brute:5},
+  {costs:[15,20,30,45,55,70,90], startGold:110, base:20,
+   count:102, interval:0.45, hp:3.55, speed:1.18, fast:0.37, armor:0.32, brute:4},
+  {costs:[15,20,30,45,55,70,90], startGold:100, base:20,
+   count:110, interval:0.44, hp:3.65, speed:1.20, fast:0.37, armor:0.32, brute:4},
+  {costs:[15,25,35,50,60,75,90], startGold:110, base:20,
+   count:106, interval:0.44, hp:3.85, speed:1.20, fast:0.38, armor:0.32, brute:4},
+  {costs:[15,25,35,50,60,75,90], startGold:105, base:20,
+   count:112, interval:0.43, hp:4.15, speed:1.26, fast:0.38, armor:0.35, brute:5},
+  {costs:[15,25,35,50,65,80,95], startGold:120, base:20,
+   count:108, interval:0.44, hp:3.85, speed:1.22, fast:0.39, armor:0.31, brute:4},
+  {costs:[15,25,35,50,65,80,95], startGold:120, base:20,
+   count:110, interval:0.43, hp:3.70, speed:1.21, fast:0.39, armor:0.34, brute:5},
+  {costs:[15,25,35,50,65,80,95], startGold:125, base:20,
+   count:116, interval:0.43, hp:3.95, speed:1.26, fast:0.40, armor:0.33, brute:5},
+  {costs:[15,25,35,50,65,80,95], startGold:125, base:20,
+   count:116, interval:0.43, hp:4.20, speed:1.27, fast:0.40, armor:0.38, brute:6},
+  {costs:[15,25,35,50,65,80,95], startGold:160, base:20,
+   count:108, interval:0.43, hp:3.80, speed:1.22, fast:0.39, armor:0.31, brute:5}
 ];
 var TOWER_TYPES = {
   arrow:{name:'箭塔', range:275, dmg:17, rate:2.4, boltSpeed:760},
@@ -469,12 +508,12 @@ function newGame(level){
     else if(frac>0.35 && r<def.fast+def.armor) type='armor';
     queue.push(type);
   }
-  /* brutes sprinkled in later half + boss at end on 5/10 */
+  /* brutes sprinkled in later half + boss at end on 5/10/15/20 */
   for(var bIdx=0;bIdx<def.brute;bIdx++){
     var pos=Math.floor(def.count*(0.55+0.4*(bIdx+1)/(def.brute+1)));
     queue.splice(clamp(pos,0,queue.length),0,'brute');
   }
-  if(level===5||level===10) queue.push('boss');
+  if(BOSS_LEVELS.indexOf(level)>=0) queue.push('boss');
 
   var heroStart = pads[0] ? {x:pads[0].x,y:pads[0].y+14} : {x:360,y:700};
 
@@ -590,7 +629,7 @@ $('soundBtn').onclick=function(){ soundOn=!soundOn;
   $('soundBtn').setAttribute('aria-pressed',!soundOn);
   $('soundBtn').style.opacity=soundOn?'1':'0.55'; if(soundOn) audio(); };
 $('startBtn').onclick=function(){ audio(); startLevel(curLevel); };
-$('nextBtn').onclick=function(){ startLevel(Math.min(10,curLevel+1)); };
+$('nextBtn').onclick=function(){ startLevel(Math.min(20,curLevel+1)); };
 $('againBtn').onclick=function(){ startLevel(curLevel); };
 $('resMenuBtn').onclick=toMenu;
 
@@ -609,7 +648,7 @@ function spawnEnemy(type){
             armor:{hp:72,sp:42,r:27,reward:6,dmg:2},
             brute:{hp:300,sp:36,r:42,reward:24,dmg:5},
             boss:{hp:560,sp:30,r:58,reward:80,dmg:10}}[type];
-  var hp=base.hp*def.hp*(type==='boss'?(G.level===10?1.4:1):1);
+  var hp=base.hp*def.hp*(type==='boss'?(BOSS_FACTOR[G.level]||1):1);
   G.enemies.push({
     type:type,x:p[0]+rand(-14,14),y:p[1]+rand(-14,14),
     seg:0,t:0,traveled:0,lane:rand(-24,24),
@@ -915,23 +954,23 @@ function endGame(won){
   if(won){
     stars = G.baseHP>=G.baseMax*0.85?3:(G.baseHP>=G.baseMax*0.45?2:1);
     starsGot[G.level]=Math.max(starsGot[G.level]||0,stars);
-    unlocked=Math.max(unlocked,Math.min(10,G.level+1));
+    unlocked=Math.max(unlocked,Math.min(20,G.level+1));
     sndWin();
     burst(G.hero.x,G.hero.y-60,'#ffd83d',40,260,7);
     burst(G.hero.x,G.hero.y-60,'#7ee05a',30,220,6);
   } else sndLose();
   setTimeout(function(){
-    $('resTitle').textContent = won ? (G.level===10?'全部通关！':'胜利！') : '村庄被攻破了';
+    $('resTitle').textContent = won ? (G.level===20?'全部通关！':'胜利！') : '村庄被攻破了';
     var s=''; for(var i=0;i<3;i++)
       s+='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="'+(i<stars?'#F59E0B':'#E7DCC8')+'" stroke="'+(i<stars?'#B45309':'#CBBFA5')+'" stroke-width="1.2" stroke-linejoin="round"/></svg>';
     $('resStars').innerHTML=s;
     $('resSub').textContent = won
-      ? (G.level===10?'10 关全部守住，领主大人威武！':'第 '+G.level+' 关守住了，下一关敌人更多')
+      ? (G.level===20?'20 关全部守住，领主大人威武！':'第 '+G.level+' 关守住了，下一关敌人更多')
       : '别灰心：先建便宜的塔，金币会自动飞进口袋，站在塔旁升级';
     $('resKills').textContent=G.kills;
     $('resBase').textContent=Math.max(0,G.baseHP);
     $('resGold').textContent=Math.round(G.gold);
-    $('nextBtn').style.display = won && G.level<10 ? 'flex':'none';
+    $('nextBtn').style.display = won && G.level<20 ? 'flex':'none';
     $('nextBtn').textContent='下一关（第 '+(G.level+1)+' 关）';
     $('resultOv').classList.remove('hidden');
   }, won?900:600);
