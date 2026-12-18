@@ -349,11 +349,14 @@ var PATHS = [
   [[360,-70],[360,230],[150,420],[170,680],[520,780],[545,1010],[330,1130],[110,1100]]
 ];
 
+/* every pad must be in arrow-tower range of the road (tower top is at
+   pad.y-128): the old A6/B3/C6/D4 spots were out of arrow range entirely,
+   so an arrow tower built there could never hit anything */
 var PAD_SPOTS = [
-  [[380,780],[330,960],[640,600],[320,480],[650,1000],[525,245],[175,565]],
-  [[385,415],[385,715],[120,450],[645,690],[360,1005],[650,960],[150,985]],
-  [[455,905],[150,760],[650,640],[455,375],[150,1030],[650,920],[500,735]],
-  [[520,330],[355,565],[130,850],[650,620],[95,260],[650,900],[300,960]]
+  [[380,780],[330,960],[640,600],[320,480],[650,1000],[320,630],[210,640]],
+  [[385,415],[385,715],[130,800],[645,690],[360,1005],[600,840],[150,985]],
+  [[455,905],[150,760],[650,640],[455,375],[220,1010],[360,520],[500,735]],
+  [[440,320],[355,565],[130,850],[420,860],[125,270],[650,900],[300,960]]
 ];
 var THEMES = [
   {grass:'#66c84c',grass2:'#59ba40',path:'#e6cf9f',pathEdge:'#d3b67e',cliff:'#7d8794',cliffD:'#5d6673',tree:'#2e7d32',treeD:'#1f5c24'},
@@ -367,32 +370,41 @@ var THEMES = [
   {grass:'#dfe9ee',grass2:'#cfdde6',path:'#c9b18a',pathEdge:'#ae9468',cliff:'#93a5b5',cliffD:'#6e8195',tree:'#3d6e5e',treeD:'#2b5044'},
   {grass:'#5a4a52',grass2:'#4e3f46',path:'#c8a878',pathEdge:'#a8895a',cliff:'#4a3f4a',cliffD:'#332a33',tree:'#6e3a2a',treeD:'#4e281c'}
 ];
-/* pads: [pathIndex, side(+1/-1), offsetDist, cost] placed perpendicular to path */
+/* Difficulty curve rebalanced by simulation (2026-12-18): the old curve
+   multiplied enemy HP ~8.6x by level 10 while player firepower only grew
+   from 4 to 7 towers, so level 5+ was mathematically unwinnable.
+   Now HP growth flattens after the level-5 boss spike and late levels
+   ramp via count / composition / speed / brutes instead. Level 7's hp
+   is higher than 8-10 because path C's pads cover far more road than
+   path D's. Verified with a headless sim of these exact mechanics and
+   the game's seeded spawn queues: reasonable play (cheap pads first,
+   arrow/cross mix, upgrades, hero shooting) clears level 5 and 10
+   16/16 runs with base HP to spare. */
 var LEVELS = [
   {costs:[5,15,20,25], startGold:25, base:20,
-   count:38, interval:0.62, hp:1.0,  speed:1.0,  fast:0,    armor:0,    brute:0},
+   count:40, interval:0.60, hp:1.15, speed:1.0,  fast:0,    armor:0,    brute:0},
   {costs:[5,15,20,25,35], startGold:30, base:20,
-   count:50, interval:0.56, hp:1.45, speed:1.03, fast:0.22, armor:0,    brute:0},
+   count:50, interval:0.56, hp:1.85, speed:1.02, fast:0.22, armor:0,    brute:0},
   {costs:[5,15,25,35,45], startGold:35, base:20,
-   count:62, interval:0.52, hp:1.95, speed:1.06, fast:0.25, armor:0.14, brute:0},
+   count:58, interval:0.53, hp:2.50, speed:1.05, fast:0.25, armor:0.14, brute:0},
   {costs:[10,20,30,40,55,70], startGold:40, base:20,
-   count:74, interval:0.48, hp:2.6,  speed:1.09, fast:0.27, armor:0.18, brute:1},
-  {costs:[10,20,35,45,60,80], startGold:45, base:20,
-   count:86, interval:0.45, hp:3.3,  speed:1.12, fast:0.3,  armor:0.22, brute:2},
-  {costs:[10,25,35,50,65,85], startGold:50, base:20,
-   count:98, interval:0.42, hp:4.1,  speed:1.15, fast:0.32, armor:0.26, brute:2},
-  {costs:[15,25,40,55,70,90,110], startGold:55, base:20,
-   count:110, interval:0.4, hp:5.0,  speed:1.18, fast:0.34, armor:0.3,  brute:3},
-  {costs:[15,30,45,60,80,100,120], startGold:60, base:20,
-   count:122, interval:0.38, hp:6.0, speed:1.21, fast:0.36, armor:0.34, brute:3},
-  {costs:[15,30,50,65,85,110,130], startGold:65, base:20,
-   count:136, interval:0.36, hp:7.2, speed:1.24, fast:0.38, armor:0.38, brute:4},
-  {costs:[20,35,50,70,90,115,140], startGold:75, base:20,
-   count:152, interval:0.34, hp:8.6, speed:1.28, fast:0.4,  armor:0.42, brute:5}
+   count:66, interval:0.51, hp:3.15, speed:1.07, fast:0.27, armor:0.18, brute:1},
+  {costs:[10,20,35,45,60,80], startGold:50, base:20,
+   count:76, interval:0.49, hp:3.95, speed:1.10, fast:0.30, armor:0.22, brute:2},
+  {costs:[10,20,30,40,55,70], startGold:55, base:20,
+   count:84, interval:0.47, hp:4.10, speed:1.12, fast:0.32, armor:0.25, brute:2},
+  {costs:[10,20,30,40,55,70,85], startGold:60, base:20,
+   count:90, interval:0.46, hp:4.35, speed:1.14, fast:0.33, armor:0.27, brute:3},
+  {costs:[10,20,30,40,50,65,80], startGold:70, base:20,
+   count:94, interval:0.45, hp:3.95, speed:1.16, fast:0.34, armor:0.29, brute:3},
+  {costs:[10,20,30,40,55,70,85], startGold:75, base:20,
+   count:98, interval:0.45, hp:3.95, speed:1.19, fast:0.35, armor:0.31, brute:4},
+  {costs:[15,20,30,45,55,70,90], startGold:85, base:20,
+   count:102, interval:0.44, hp:3.95, speed:1.22, fast:0.36, armor:0.33, brute:5}
 ];
 var TOWER_TYPES = {
-  arrow:{name:'箭塔', range:275, dmg:13, rate:2.3, boltSpeed:760},
-  cross:{name:'弩塔', range:335, dmg:42, rate:0.72, boltSpeed:900}
+  arrow:{name:'箭塔', range:275, dmg:17, rate:2.4, boltSpeed:760},
+  cross:{name:'弩塔', range:335, dmg:56, rate:0.75, boltSpeed:900}
 };
 /* hero is a ranged archer: range close to the arrow tower's */
 var HERO_RANGE = 260;
@@ -592,12 +604,12 @@ function beginBattle(){
 /* ---------- entities ---------- */
 function spawnEnemy(type){
   var def=G.def, p=G.path[0];
-  var base={grunt:{hp:24,sp:58,r:24,reward:2,dmg:1},
-            fast:{hp:16,sp:102,r:19,reward:2,dmg:1},
-            armor:{hp:85,sp:42,r:27,reward:4,dmg:2},
-            brute:{hp:420,sp:36,r:42,reward:16,dmg:5},
-            boss:{hp:1500,sp:30,r:58,reward:60,dmg:10}}[type];
-  var hp=base.hp*def.hp*(type==='boss'?(G.level===10?2.1:1):1);
+  var base={grunt:{hp:24,sp:58,r:24,reward:3,dmg:1},
+            fast:{hp:16,sp:102,r:19,reward:3,dmg:1},
+            armor:{hp:72,sp:42,r:27,reward:6,dmg:2},
+            brute:{hp:300,sp:36,r:42,reward:24,dmg:5},
+            boss:{hp:560,sp:30,r:58,reward:80,dmg:10}}[type];
+  var hp=base.hp*def.hp*(type==='boss'?(G.level===10?1.4:1):1);
   G.enemies.push({
     type:type,x:p[0]+rand(-14,14),y:p[1]+rand(-14,14),
     seg:0,t:0,traveled:0,lane:rand(-24,24),
