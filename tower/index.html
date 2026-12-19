@@ -218,9 +218,9 @@
           <span class="tName"><svg class="tIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L17 7" stroke="#B45309" stroke-width="2.4" stroke-linecap="round"/><path d="M17 3 L21 3 L21 7 L14 7 Z" fill="#2563EB"/><path d="M4 20 L4 15 L9 20 Z" fill="#DC2626"/></svg>箭塔</span>
           <span class="tDesc">射速快·小怪</span>
         </button>
-        <button class="towerBtn" id="btnCross" aria-pressed="false" aria-label="弩塔，伤害高打大怪">
-          <span class="tName"><svg class="tIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 Q12 2 21 8" stroke="#B45309" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M3 8 L21 8" stroke="#9CA3AF" stroke-width="1.2"/><path d="M12 6 L12 20" stroke="#92400E" stroke-width="2.6" stroke-linecap="round"/><path d="M12 2 L15 7 L9 7 Z" fill="#2563EB"/></svg>弩塔</span>
-          <span class="tDesc">伤害高·大怪</span>
+        <button class="towerBtn" id="btnIce" aria-pressed="false" aria-label="冰塔，减速敌人">
+          <span class="tName"><svg class="tIcon" viewBox="0 0 24 24" aria-hidden="true"><g stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"/><path d="M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3"/></g><circle cx="12" cy="12" r="2.4" fill="#E0F2FE"/></svg>冰塔</span>
+          <span class="tDesc">减速敌人</span>
         </button>
     </div>
 
@@ -233,7 +233,7 @@
     <div class="overlay" id="menuOv">
       <div class="panel">
         <h1>领主塔防建造</h1>
-        <p class="sub">共 100 关，每 5 关一个 Boss。小爬怪、盾卫、治疗怪、分裂怪会轮番登场——箭塔还是弩塔？</p>
+        <p class="sub">共 100 关，每 5 关一个 Boss。小爬怪、盾卫、治疗怪、分裂怪会轮番登场——冰塔冻慢它们，箭塔收割！</p>
         <button class="bigBtn" id="startBtn">开始第 1 关</button>
         <div class="towerCards">
           <div class="towerCard">
@@ -241,8 +241,8 @@
             <div class="tcName">箭塔</div><div class="tcDesc">射速快 · 打成群小怪</div>
           </div>
           <div class="towerCard">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 Q12 2 21 8" stroke="#B45309" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M3 8 L21 8" stroke="#9CA3AF" stroke-width="1.2"/><path d="M12 6 L12 20" stroke="#92400E" stroke-width="2.4" stroke-linecap="round"/><path d="M12 2 L15 7 L9 7 Z" fill="#2563EB"/></svg>
-            <div class="tcName">弩塔</div><div class="tcDesc">伤害高 · 打大怪 Boss</div>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="#0284C7" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"/><path d="M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3"/></g><circle cx="12" cy="12" r="2.4" fill="#7DD3FC"/></svg>
+            <div class="tcName">冰塔</div><div class="tcDesc">减速敌人 · 升级冻得更久</div>
           </div>
         </div>
         <div class="howto">
@@ -288,8 +288,8 @@
 <script>
 "use strict";
 /* ================= 领主塔防建造 · 100关 =================
-   玩法参考视频:领主跑动 -> 站虚线框花金币建箭塔/弩塔 ->
-   红色敌群沿土路涌向村庄 -> 塔射弩箭 -> 敌人掉金币自动飞入领主口袋 -> 扩建 */
+   玩法参考视频:领主跑动 -> 站虚线框花金币建箭塔/冰塔 ->
+   红色敌群沿土路涌向村庄 -> 箭塔射箭、冰塔冻慢敌人 -> 敌人掉金币自动飞入领主口袋 -> 扩建 */
 var W = 720, H = 1280;
 var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 var stage = document.getElementById('stage');
@@ -491,13 +491,13 @@ var LEVELS = (function(){
     {costs:[10,20,30,40,55,70], startGold:55, base:20,
      count:84, interval:0.47, hp:4.10, speed:1.12, fast:0.32, armor:0.25, brute:2},
     {costs:[10,20,30,40,55,70,85], startGold:60, base:20,
-     count:90, interval:0.46, hp:4.20, speed:1.14, fast:0.33, armor:0.27, brute:3},
+     count:90, interval:0.46, hp:4.02, speed:1.14, fast:0.33, armor:0.27, brute:3},
     {costs:[10,20,30,40,50,65,80], startGold:75, base:20,
      count:94, interval:0.45, hp:3.72, speed:1.16, fast:0.34, armor:0.29, brute:3},
     {costs:[10,20,30,40,55,70,85], startGold:80, base:20,
      count:94, interval:0.45, hp:3.50, speed:1.16, fast:0.35, armor:0.31, brute:3},
-    {costs:[15,20,30,45,55,70,90], startGold:85, base:20,
-     count:98, interval:0.44, hp:3.85, speed:1.22, fast:0.36, armor:0.30, brute:4},
+    {costs:[15,20,30,45,55,70,90], startGold:90, base:20,
+     count:98, interval:0.44, hp:3.66, speed:1.19, fast:0.36, armor:0.30, brute:4},
     {costs:[15,20,30,45,55,70,90], startGold:95, base:20,
      count:104, interval:0.44, hp:3.90, speed:1.22, fast:0.36, armor:0.33, brute:5},
     {costs:[15,20,30,45,55,70,90], startGold:110, base:20,
@@ -632,9 +632,17 @@ var LEVELS = (function(){
   }
   return out;
 })();
+/* 冰塔 (2026-12-19, replaces the crossbow tower at the owner's request):
+   lower damage than the old crossbow, but every frost bolt slows the
+   target and enemies around it by 40% for 2s; upgrades deepen the
+   slow (+8 points/level), lengthen it (+0.5s/level) and widen the
+   frost splash. Shield-bearers take ice damage and slow in full, so
+   the ice tower is still the answer to them (arrows only do 55%).
+   Re-verified headless with the real code, all 100 levels (see report). */
 var TOWER_TYPES = {
   arrow:{name:'箭塔', range:275, dmg:17, rate:2.4, boltSpeed:760},
-  cross:{name:'弩塔', range:335, dmg:56, rate:0.75, boltSpeed:900}
+  ice:{name:'冰塔', range:325, dmg:34, rate:1.05, boltSpeed:820,
+       slowPct:0.40, slowDur:2.0, splash:78}
 };
 /* hero is a ranged archer: range close to the arrow tower's */
 var HERO_RANGE = 260;
@@ -828,12 +836,12 @@ window.addEventListener('keyup',function(e){ keys[e.key.toLowerCase()]=false; })
 
 /* buttons */
 $('btnArrow').onclick=function(){ selectedTower='arrow'; audio(); syncTowerBtns(); };
-$('btnCross').onclick=function(){ selectedTower='cross'; audio(); syncTowerBtns(); };
+$('btnIce').onclick=function(){ selectedTower='ice'; audio(); syncTowerBtns(); };
 function syncTowerBtns(){
   $('btnArrow').classList.toggle('sel',selectedTower==='arrow');
-  $('btnCross').classList.toggle('sel',selectedTower==='cross');
+  $('btnIce').classList.toggle('sel',selectedTower==='ice');
   $('btnArrow').setAttribute('aria-pressed',selectedTower==='arrow');
-  $('btnCross').setAttribute('aria-pressed',selectedTower==='cross');
+  $('btnIce').setAttribute('aria-pressed',selectedTower==='ice');
 }
 $('earlyBtn').onclick=function(){
   if(!G||G.phase!=='prep') return;
@@ -882,7 +890,7 @@ function spawnEnemy(type){
     seg:0,t:0,traveled:0,lane:rand(-24,24),
     hp:hp,maxHp:hp,sp:base.sp*def.speed*rand(0.92,1.08),
     r:base.r,reward:Math.round(base.reward*(def.rewardMul||1)),dmg:base.dmg,
-    walk:rand(0,6.28),flash:0,slow:0,dead:false,healCd:rand(0.8,1.8),healPulse:0
+    walk:rand(0,6.28),flash:0,slowT:0,slowPct:0,dead:false,healCd:rand(0.8,1.8),healPulse:0
   });
   G.spawned++;
 }
@@ -917,7 +925,7 @@ function killEnemy(e){
         type:'swarm',x:e.x+(si?18:-18),y:e.y,
         seg:e.seg,t:e.t,traveled:e.traveled,lane:e.lane+(si?18:-18),
         hp:childHp,maxHp:childHp,sp:92*G.def.speed*rand(0.95,1.1),
-        r:16,reward:1,dmg:1,walk:rand(0,6.28),flash:0,slow:0,dead:false,
+        r:16,reward:1,dmg:1,walk:rand(0,6.28),flash:0,slowT:e.slowT||0,slowPct:e.slowPct||0,dead:false,
         healCd:0,healPulse:0
       });
       G.total++;
@@ -1089,8 +1097,10 @@ function update(dt){
         }
       }
     }
-    en.walk+=dt*(en.type==='fast'||en.type==='swarm'?15:10);
-    var move=en.sp*dt;
+    if(en.slowT>0){ en.slowT-=dt; if(en.slowT<=0) en.slowPct=0; }
+    var slowMul=en.slowT>0 ? 1-en.slowPct : 1;
+    en.walk+=dt*(en.type==='fast'||en.type==='swarm'?15:10)*slowMul;
+    var move=en.sp*slowMul*dt;
     while(move>0 && en.seg<G.path.length-1){
       var a=G.path[en.seg], b=G.path[en.seg+1];
       var segLen=dist(a[0],a[1],b[0],b[1]);
@@ -1141,7 +1151,10 @@ function update(dt){
         G.bolts.push({x:pad2.x+Math.cos(t2.ang)*30,y:pad2.y-128+Math.sin(t2.ang)*30,
           target:best,tx:best.x,ty:best.y-14,
           dmg:spec.dmg*(1+0.65*(t2.lv-1))*G.dmgMul,spd:spec.boltSpeed,
-          heavy:t2.type==='cross',towerType:t2.type});
+          heavy:false,towerType:t2.type,
+          slowPct:t2.type==='ice' ? spec.slowPct+0.08*(t2.lv-1) : 0,
+          slowDur:t2.type==='ice' ? spec.slowDur+0.5*(t2.lv-1) : 0,
+          splash:t2.type==='ice' ? spec.splash+12*(t2.lv-1) : 0});
         sndShoot();
       }
     }
@@ -1155,13 +1168,30 @@ function update(dt){
     if(bd<=step+8){
       var tgt=bolt.target;
       if(tgt && !tgt.dead){
-        /* shield-bearers shrug off arrow-tower shots; crossbow and
-           the hero's own bow hit them at full strength */
+        /* shield-bearers shrug off arrow-tower shots; ice bolts and
+           the hero's own bow hit them at full strength, and the frost
+           slows a shield-bearer just like anyone else */
         var hitDmg=(tgt.type==='shield' && bolt.towerType==='arrow')
           ? bolt.dmg*0.55 : bolt.dmg;
         tgt.hp-=hitDmg; tgt.flash=0.12;
-        burst(tgt.x,tgt.y-16,bolt.heroArrow?'#ffe9b0':(bolt.heavy?'#ffd83d':'#ffffff'),
-          bolt.heavy?7:4,150,4);
+        if(bolt.towerType==='ice'){
+          /* frost splash: the target and everyone huddled around it
+             are slowed; a stronger frost replaces a weaker one, a
+             weaker one only refreshes the time left */
+          for(var fi=0;fi<G.enemies.length;fi++){
+            var foe2=G.enemies[fi];
+            if(foe2.dead || dist(tgt.x,tgt.y,foe2.x,foe2.y)>bolt.splash+foe2.r*0.5) continue;
+            if(bolt.slowPct>=foe2.slowPct || foe2.slowT<=0){
+              foe2.slowPct=bolt.slowPct; foe2.slowT=bolt.slowDur;
+            } else {
+              foe2.slowT=Math.max(foe2.slowT,bolt.slowDur);
+            }
+          }
+          burst(tgt.x,tgt.y-16,'#7dd3fc',10,170,5);
+          burst(tgt.x,tgt.y-16,'#e0f2fe',6,120,4);
+        } else {
+          burst(tgt.x,tgt.y-16,bolt.heroArrow?'#ffe9b0':'#ffffff',4,150,4);
+        }
         if(tgt.hp<=0) killEnemy(tgt);
       }
       G.bolts.splice(bi,1); syncHUD();
@@ -1447,29 +1477,85 @@ function drawTower(pad){
   var grow=clamp((G.time-t.born)*3.2,0,1);
   var h=(114+16*(t.lv-1))*grow;
   ctx.fillStyle='rgba(0,0,0,0.22)'; ellipse(x+7,y+12,44,15); ctx.fill();
-  /* stone body, tapered */
+  /* stone body, tapered (frozen blue stone for the ice tower) */
   var topW=30+3*t.lv, botW=42+3*t.lv;
-  ctx.fillStyle='#8b93a1';
+  var icy=t.type==='ice';
+  ctx.fillStyle=icy?'#6fa8cf':'#8b93a1';
   ctx.beginPath();
   ctx.moveTo(x-botW,y+12); ctx.lineTo(x-topW,y-h); ctx.lineTo(x+topW,y-h);
   ctx.lineTo(x+botW,y+12); ctx.closePath(); ctx.fill();
-  ctx.fillStyle='#a7aeba';
+  ctx.fillStyle=icy?'#a5cfe8':'#a7aeba';
   ctx.beginPath();
   ctx.moveTo(x-botW,y+12); ctx.lineTo(x-topW,y-h); ctx.lineTo(x-4,y-h);
   ctx.lineTo(x-6,y+12); ctx.closePath(); ctx.fill();
   /* brick lines */
-  ctx.strokeStyle='rgba(70,78,92,0.45)'; ctx.lineWidth=2.5;
+  ctx.strokeStyle=icy?'rgba(30,90,140,0.40)':'rgba(70,78,92,0.45)'; ctx.lineWidth=2.5;
   for(var i=1;i<=3;i++){
     var yy=y+12-(h+12)*i/4, ww=lerp(botW,topW,i/4);
     ctx.beginPath(); ctx.moveTo(x-ww,yy); ctx.lineTo(x+ww,yy); ctx.stroke();
   }
   /* door */
-  ctx.fillStyle='#5d4a33'; rr(x-10,y-22,20,34,9); ctx.fill();
+  ctx.fillStyle=icy?'#1e4a6e':'#5d4a33'; rr(x-10,y-22,20,34,9); ctx.fill();
   /* platform */
-  ctx.fillStyle='#6e7684'; rr(x-topW-9,y-h-12,(topW+9)*2,17,5); ctx.fill();
-  ctx.fillStyle='#98a1b0'; rr(x-topW-9,y-h-12,(topW+9)*2,7,4); ctx.fill();
+  ctx.fillStyle=icy?'#4a7ea6':'#6e7684'; rr(x-topW-9,y-h-12,(topW+9)*2,17,5); ctx.fill();
+  ctx.fillStyle=icy?'#eaf6ff':'#98a1b0'; rr(x-topW-9,y-h-12,(topW+9)*2,7,4); ctx.fill();
+  if(icy){
+    /* snow drifts and icicles hanging off the platform */
+    ctx.fillStyle='#ffffff';
+    ellipse(x-topW+4,y-h-13,17,6); ctx.fill();
+    ellipse(x+topW-6,y-h-13,20,7); ctx.fill();
+    ctx.fillStyle='#cdeafb';
+    for(var ic=-3;ic<=3;ic++){
+      var ix=x+ic*(topW/3.2), il=10+((ic+3)%3)*6;
+      ctx.beginPath(); ctx.moveTo(ix-4,y-h+5); ctx.lineTo(ix+4,y-h+5);
+      ctx.lineTo(ix,y-h+5+il); ctx.closePath(); ctx.fill();
+    }
+  }
   /* weapon */
   var wy=y-h-16;
+  if(icy){
+    /* hovering ice crystal, bobbing over the platform; it flares
+       when it looses a frost bolt */
+    var cbob=Math.sin(G.time*2.4+x)*4, cy=wy-20+cbob;
+    var ch=28+6*t.lv, cw=14+3*t.lv;
+    ctx.fillStyle='rgba(125,211,252,'+(0.20+t.recoil*0.30)+')';
+    ctx.beginPath(); ctx.arc(x,cy,ch*1.25+t.recoil*10,0,Math.PI*2); ctx.fill();
+    /* side shards */
+    ctx.fillStyle='#7dd3fc';
+    [-1,1].forEach(function(sd){
+      var sx=x+sd*(cw+13), sy=wy-6-cbob*0.6;
+      ctx.beginPath(); ctx.moveTo(sx,sy-16); ctx.lineTo(sx+sd*7,sy+2);
+      ctx.lineTo(sx,sy+12); ctx.lineTo(sx-sd*6,sy+2); ctx.closePath(); ctx.fill();
+    });
+    /* main crystal, faceted */
+    ctx.save(); ctx.translate(x,cy);
+    ctx.rotate(Math.cos(t.ang)*0.14);
+    ctx.scale(1+t.recoil*0.12,1+t.recoil*0.12);
+    ctx.fillStyle='#38bdf8';
+    ctx.beginPath(); ctx.moveTo(0,-ch); ctx.lineTo(cw,-ch*0.12);
+    ctx.lineTo(0,ch*0.82); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#bae6fd';
+    ctx.beginPath(); ctx.moveTo(0,-ch); ctx.lineTo(-cw,-ch*0.12);
+    ctx.lineTo(0,ch*0.82); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#e0f2fe';
+    ctx.beginPath(); ctx.moveTo(0,-ch); ctx.lineTo(-cw*0.42,-ch*0.12);
+    ctx.lineTo(0,ch*0.82); ctx.lineTo(cw*0.30,-ch*0.12); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.lineWidth=2; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(0,-ch); ctx.lineTo(0,ch*0.82); ctx.stroke();
+    ctx.restore();
+    /* drifting snow sparkles */
+    ctx.strokeStyle='rgba(224,242,254,0.95)'; ctx.lineWidth=2; ctx.lineCap='round';
+    for(var sp2=0;sp2<3;sp2++){
+      var sa=G.time*1.3+sp2*2.1+x;
+      var sx2=x+Math.cos(sa)*(cw+18), sy2=cy+Math.sin(sa*1.7)*20;
+      ctx.beginPath();
+      ctx.moveTo(sx2-5,sy2); ctx.lineTo(sx2+5,sy2);
+      ctx.moveTo(sx2,sy2-5); ctx.lineTo(sx2,sy2+5);
+      ctx.moveTo(sx2-3.5,sy2-3.5); ctx.lineTo(sx2+3.5,sy2+3.5);
+      ctx.moveTo(sx2+3.5,sy2-3.5); ctx.lineTo(sx2-3.5,sy2+3.5);
+      ctx.stroke();
+    }
+  } else {
   ctx.save(); ctx.translate(x,wy); ctx.rotate(t.ang);
   ctx.translate(-t.recoil*6,0);
   if(t.type==='arrow'){
@@ -1483,23 +1569,13 @@ function drawTower(pad){
     ctx.beginPath(); ctx.moveTo(-8,0); ctx.lineTo(30,0); ctx.stroke();
     ctx.fillStyle='#5b8dd9';
     ctx.beginPath(); ctx.moveTo(38,0); ctx.lineTo(27,-5); ctx.lineTo(27,5); ctx.closePath(); ctx.fill();
-  } else {
-    /* crossbow */
-    ctx.fillStyle='#7a4a22'; rr(-16,-5,44,10,4); ctx.fill();
-    ctx.strokeStyle='#96602e'; ctx.lineWidth=6; ctx.lineCap='round';
-    ctx.beginPath(); ctx.moveTo(16,-26); ctx.quadraticCurveTo(28,0,16,26); ctx.stroke();
-    ctx.strokeStyle='rgba(255,255,255,0.85)'; ctx.lineWidth=1.6;
-    ctx.beginPath(); ctx.moveTo(16,-26); ctx.lineTo(2-t.recoil*9,0); ctx.lineTo(16,26); ctx.stroke();
-    ctx.strokeStyle='#e8dcc0'; ctx.lineWidth=4;
-    ctx.beginPath(); ctx.moveTo(-2,0); ctx.lineTo(34,0); ctx.stroke();
-    ctx.fillStyle='#5b8dd9';
-    ctx.beginPath(); ctx.moveTo(43,0); ctx.lineTo(31,-6); ctx.lineTo(31,6); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
+  }
   /* little flag */
   ctx.strokeStyle='#5d3a16'; ctx.lineWidth=3;
   ctx.beginPath(); ctx.moveTo(x-topW-2,y-h-10); ctx.lineTo(x-topW-2,y-h-38); ctx.stroke();
-  ctx.fillStyle=t.type==='arrow'?'#58b03c':'#3a6fd8';
+  ctx.fillStyle=t.type==='arrow'?'#58b03c':'#0284c7';
   var wv=Math.sin(G.time*7+x)*3;
   ctx.beginPath(); ctx.moveTo(x-topW-2,y-h-38);
   ctx.lineTo(x-topW+20,y-h-32+wv); ctx.lineTo(x-topW-2,y-h-25); ctx.closePath(); ctx.fill();
@@ -1647,6 +1723,28 @@ function drawEnemy(e){
     ctx.lineTo(x+r*0.18,y-r*1.1); ctx.lineTo(x+r*0.42,y-r*1.3);
     ctx.lineTo(x+r*0.42,y-r*0.98); ctx.closePath(); ctx.fill();
     ctx.fillStyle='#e83a30'; ellipse(x,y-r*1.08,r*0.09,r*0.09); ctx.fill();
+  }
+  /* frosted over while slowed: blue sheen, ice shards at the feet,
+     a snowflake overhead so the slow reads at a glance */
+  if(e.slowT>0){
+    ctx.fillStyle='rgba(125,211,252,0.42)';
+    ellipse(x,y,r*1.04,r*0.98); ctx.fill();
+    ctx.fillStyle='#bae6fd';
+    [-0.72,-0.24,0.28,0.76].forEach(function(off,fi2){
+      var fx=x+off*r, fh=r*(fi2%2?0.55:0.8);
+      ctx.beginPath(); ctx.moveTo(fx-r*0.17,e.y+r*0.78);
+      ctx.lineTo(fx+r*0.17,e.y+r*0.78); ctx.lineTo(fx,e.y+r*0.78-fh);
+      ctx.closePath(); ctx.fill();
+    });
+    ctx.strokeStyle='#e0f2fe'; ctx.lineWidth=3; ctx.lineCap='round';
+    var fy=y-r*1.55, fr=Math.max(8,r*0.34);
+    ctx.beginPath();
+    for(var fa=0;fa<3;fa++){
+      var ang2=fa*Math.PI/3+G.time*1.5;
+      ctx.moveTo(x-Math.cos(ang2)*fr,fy-Math.sin(ang2)*fr);
+      ctx.lineTo(x+Math.cos(ang2)*fr,fy+Math.sin(ang2)*fr);
+    }
+    ctx.stroke();
   }
   /* hp bar */
   if(e.hp<e.maxHp){
@@ -1835,7 +1933,7 @@ function drawTowerUpgradePills(){
     var pw=maxed?lw+34:lw+nw+76, ph=38;
     var bob=afford?Math.sin(G.time*4+pad.x)*2.5:0;
     var cx=clamp(pad.x,pw/2+6,W-pw/2-6);
-    var cy=Math.max(148,pad.y-h-66+bob);
+    var cy=Math.max(148,pad.y-h-(t.type==='ice'?104:66)+bob); /* clear of the ice crystal */
     /* 小三角指向塔顶 */
     ctx.fillStyle=maxed?'rgba(24,38,26,0.85)':(afford?'rgba(24,58,32,0.92)':'rgba(52,58,55,0.82)');
     ctx.beginPath();
@@ -1923,6 +2021,22 @@ function draw(){
       ctx.beginPath(); ctx.moveTo(-26,0); ctx.lineTo(-36,-7);
       ctx.lineTo(-32,0); ctx.lineTo(-36,7); ctx.closePath(); ctx.fill();
       ctx.restore(); return;
+    }
+    if(b.towerType==='ice'){
+      /* frost bolt: glowing ice orb with a snowy trail */
+      ctx.strokeStyle='rgba(125,211,252,0.55)'; ctx.lineWidth=9; ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(b.x-Math.cos(a)*44,b.y-Math.sin(a)*44);
+      ctx.lineTo(b.x,b.y); ctx.stroke();
+      ctx.fillStyle='rgba(56,189,248,0.35)';
+      ctx.beginPath(); ctx.arc(b.x,b.y,16,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#38bdf8';
+      ctx.beginPath(); ctx.arc(b.x,b.y,10.5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#e0f2fe';
+      ctx.beginPath(); ctx.arc(b.x-2,b.y-2,6.5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#ffffff';
+      ctx.beginPath(); ctx.arc(b.x-3.5,b.y-3.5,3,0,Math.PI*2); ctx.fill();
+      return;
     }
     ctx.strokeStyle='rgba(160,205,255,0.55)'; ctx.lineWidth=b.heavy?7:5; ctx.lineCap='round';
     ctx.beginPath();
